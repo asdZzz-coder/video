@@ -32,6 +32,8 @@ namespace Video.Services
             var order = GenreTree.Ordered(data);
             cleanGenres = cleanGenres.OrderBy(g => order.FindIndex(o => NameRules.Same(o, g))).ToList();
 
+            foreach (var actor in cleanActors) AddActor(data, actor);
+
             var entry = existing ?? new VideoEntry { CreatedAt = now };
             entry.Title = NameRules.Clean(title);
             entry.Actors = cleanActors;
@@ -45,12 +47,22 @@ namespace Video.Services
         public static VideoEntry? FindDuplicate(AppData data, string title, VideoEntry? excluding) =>
             data.Videos.FirstOrDefault(v => !ReferenceEquals(v, excluding) && NameRules.Same(v.Title, title));
 
-        /// <summary>目前所有影片用到的演員（不重複）。</summary>
+        /// <summary>所有演員（不重複）：演員清單裡的，加上影片用到的。</summary>
         public static List<string> AllActors(AppData data) =>
-            data.Videos.SelectMany(v => v.Actors)
+            data.Actors.Concat(data.Videos.SelectMany(v => v.Actors))
                 .Distinct(NameComparer.Instance)
                 .OrderBy(a => a, DisplayOrder)
                 .ToList();
+
+        /// <summary>新增演員（還沒有影片也可以）；已經有了就回傳 false。</summary>
+        public static bool AddActor(AppData data, string name)
+        {
+            var clean = NameRules.Clean(name);
+            if (clean.Length == 0 || AllActors(data).Contains(clean, NameComparer.Instance)) return false;
+            data.Actors.Add(clean);
+            data.Actors.Sort(DisplayOrder);
+            return true;
+        }
 
         /// <summary>現有寫法；清單裡沒有就回傳整理過的輸入。</summary>
         public static string Canonical(string name, IEnumerable<string> known)
@@ -176,14 +188,20 @@ namespace Video.Services
         {
             var clean = NameRules.Clean(newName);
             // 不是只改大小寫時，新名字如果已經有人用，就用現有的寫法
-            var others = data.Videos.SelectMany(v => v.Actors).Where(a => !NameRules.Same(a, oldName));
+            var others = AllActors(data).Where(a => !NameRules.Same(a, oldName));
             var target = Canonical(clean, others);
+            data.Actors.RemoveAll(a => NameRules.Same(a, oldName) || NameRules.Same(a, target));
+            data.Actors.Add(target);
+            data.Actors.Sort(DisplayOrder);
             return data.Videos.Count(v => ReplaceName(v.Actors, oldName, target));
         }
 
-        /// <summary>把演員從所有影片移除，影片本身留著。回傳受影響的影片數。</summary>
-        public static int RemoveActor(AppData data, string name) =>
-            data.Videos.Count(v => v.Actors.RemoveAll(a => NameRules.Same(a, name)) > 0);
+        /// <summary>刪除演員：從清單和所有影片移除，影片本身留著。回傳受影響的影片數。</summary>
+        public static int RemoveActor(AppData data, string name)
+        {
+            data.Actors.RemoveAll(a => NameRules.Same(a, name));
+            return data.Videos.Count(v => v.Actors.RemoveAll(a => NameRules.Same(a, name)) > 0);
+        }
 
         public static void SortGenres(AppData data) => data.Genres.Sort(DisplayOrder);
 

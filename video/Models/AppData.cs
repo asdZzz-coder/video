@@ -14,5 +14,11 @@ namespace Video.Models
         /// 分開存是為了和 1.0 版的資料檔相容：舊檔沒有這一欄，讀進來全部都是大項。
         /// </summary>
         public Dictionary<string, string> GenreParents { get; set; } = new(NameComparer.Instance);
+
+        /// <summary>
+        /// 演員清單。可以先新增演員，還沒有影片也會留著；影片用到的演員也都在裡面。
+        /// 1.1 版以前的檔案沒有這一欄，讀進來時從影片收集。
+        /// </summary>
+        public List<string> Actors { get; set; } = new();
     }
 }

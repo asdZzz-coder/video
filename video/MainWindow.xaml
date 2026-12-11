@@ -23,7 +23,7 @@
                 </StackPanel>
             </StackPanel>
             <Button Grid.Column="1" x:Name="ManageButton" Style="{StaticResource GhostButton}" Click="Manage_Click"
-                    VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="新增、改名、刪除性質，整理演員名字">
+                    VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="新增、改名、刪除性質和演員">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="&#xE8EC;" Style="{StaticResource ButtonIcon}" />
                     <TextBlock Text="管理性質與演員" />
@@ -143,7 +143,16 @@
                             <TextBlock x:Name="GenreEmptyText" Style="{StaticResource HintText}" Margin="4,0,4,8"
                                        Text="按上面的「新增分類」建立大項和小項，或新增影片時直接打上性質。" />
                             <Border Height="1" Background="{StaticResource LineBrush}" Margin="0,8,0,14" />
-                            <TextBlock Text="演員" Style="{StaticResource SectionTitle}" Margin="4,0,0,10" />
+                            <DockPanel Margin="4,0,0,10">
+                                <Button DockPanel.Dock="Right" x:Name="AddActorButton" Style="{StaticResource GhostButton}" Padding="8,4"
+                                        Click="AddActor_Click" ToolTip="先把演員加進清單，還沒有影片也可以">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE710;" Style="{StaticResource ButtonIcon}" FontSize="11" />
+                                        <TextBlock Text="新增演員" FontSize="12.5" />
+                                    </StackPanel>
+                                </Button>
+                                <TextBlock Text="演員" Style="{StaticResource SectionTitle}" />
+                            </DockPanel>
                         </StackPanel>
                         <Grid>
                             <ItemsControl x:Name="ActorFacets" Focusable="False" VirtualizingPanel.IsVirtualizing="True"

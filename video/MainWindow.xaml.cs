@@ -94,6 +94,9 @@ namespace Video
             var actorCounts = SearchRules.Count(results, v => v.Actors);
             foreach (var selected in _filter.Actors)
                 actorCounts.TryAdd(selected, 0); // 選了的演員一定留在清單上，才能取消
+            if (!_filter.IsActive)
+                foreach (var actor in CatalogRules.AllActors(_data))
+                    actorCounts.TryAdd(actor, 0); // 沒在篩選時，還沒有影片的演員也列出來（排在最後）
 
             var actors = actorCounts
                 .Select(pair => new FacetItem(pair.Key, pair.Value, _filter.Actors.Contains(pair.Key)))
@@ -102,9 +105,9 @@ namespace Video
                 .ThenBy(item => item.Name, CatalogRules.DisplayOrder)
                 .ToList();
             ActorFacets.ItemsSource = actors;
-            ActorEmptyText.Text = _data.Videos.Any(v => v.Actors.Count > 0)
+            ActorEmptyText.Text = CatalogRules.AllActors(_data).Count > 0
                 ? "目前沒有符合的演員。"
-                : "新增影片時填上演員，就會出現在這裡。";
+                : "按上面的「新增演員」，或新增影片時填上演員。";
             ActorEmptyText.Visibility = actors.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
@@ -233,12 +236,15 @@ namespace Video
             if (saved) ShowMessage(selected.Count == 1 ? $"已刪除「{selected[0].Title}」" : $"已刪除 {selected.Count} 部影片");
         }
 
-        private void Manage_Click(object sender, RoutedEventArgs e) => OpenManage(startAdding: false);
+        private void Manage_Click(object sender, RoutedEventArgs e) => OpenManage(ManageWindow.ManageStart.Browse);
 
         /// <summary>左邊「性質」旁的「新增分類」：直接打開管理視窗，游標在新增性質的地方。</summary>
-        private void AddGenre_Click(object sender, RoutedEventArgs e) => OpenManage(startAdding: true);
+        private void AddGenre_Click(object sender, RoutedEventArgs e) => OpenManage(ManageWindow.ManageStart.AddGenre);
 
-        private void OpenManage(bool startAdding)
+        /// <summary>左邊「演員」旁的「新增演員」：打開管理視窗的演員頁，游標在新增的地方。</summary>
+        private void AddActor_Click(object sender, RoutedEventArgs e) => OpenManage(ManageWindow.ManageStart.AddActor);
+
+        private void OpenManage(ManageWindow.ManageStart start)
         {
             var window = new ManageWindow(_data, message =>
             {
@@ -246,7 +252,7 @@ namespace Video
                 var saved = Save();
                 ApplyFilter();
                 if (saved) ShowMessage(message);
-            }, startAdding) { Owner = this };
+            }, start) { Owner = this };
             window.ShowDialog();
         }
 

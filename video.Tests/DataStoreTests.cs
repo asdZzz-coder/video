@@ -99,6 +99,30 @@ namespace Video.Tests
         }
 
         [Fact]
+        public void OldFile_ActorsAreCollectedFromVideos()
+        {
+            // 1.1 版以前的檔案沒有 Actors
+            File.WriteAllText(File1, """{ "Videos": [ { "Title": "一", "Actors": [ "乙", "甲" ] }, { "Title": "二", "Actors": [ "甲" ] } ] }""");
+
+            var data = DataStore.Load(File1);
+
+            Assert.Equal(CatalogRules.AllActors(data), data.Actors);
+            Assert.Equal(2, data.Actors.Count);
+        }
+
+        [Fact]
+        public void ActorsWithoutVideos_SurviveSaveAndLoad()
+        {
+            var data = new AppData();
+            CatalogRules.AddActor(data, "還沒有影片");
+            DataStore.Save(data, File1);
+
+            var loaded = DataStore.Load(File1);
+
+            Assert.Equal(new[] { "還沒有影片" }, loaded.Actors);
+        }
+
+        [Fact]
         public void HandEditedParents_AreCleanedOnLoad()
         {
             File.WriteAllText(File1, """{ "Genres": [ "動作", "槍戰" ], "GenreParents": { "槍戰": "動作", "沒有": "動作" } }""");

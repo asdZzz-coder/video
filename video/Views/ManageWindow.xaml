@@ -62,29 +62,33 @@
             <!-- 右：操作 -->
             <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel>
-                <!-- 新增性質（演員是從影片來的，不用單獨新增）。放最上面，一打開就看得到 -->
+                <!-- 新增性質或演員。放最上面，一打開就看得到；演員沒有大項、小項，只有一個按鈕 -->
                 <Border x:Name="AddCard" Style="{StaticResource Card}" Margin="0,0,0,14">
                     <StackPanel>
-                        <TextBlock Text="新增性質" Style="{StaticResource FieldLabel}" />
+                        <TextBlock x:Name="AddTitle" Text="新增性質" Style="{StaticResource FieldLabel}" />
                         <TextBox x:Name="NewNameBox" Style="{StaticResource SearchBox}" Tag="輸入名稱"
                                  PreviewKeyDown="NewNameBox_PreviewKeyDown" ToolTip="按 Enter 新增成大項" />
                         <Button x:Name="AddRootButton" Style="{StaticResource PrimaryButton}" Click="AddRoot_Click" Margin="0,10,0,0"
                                 ToolTip="新增一個大項分類（Enter）">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE710;" Style="{StaticResource ButtonIcon}" />
-                                <TextBlock Text="新增成大項" />
+                                <TextBlock x:Name="AddRootText" Text="新增成大項" />
                             </StackPanel>
                         </Button>
-                        <TextBlock Text="或放在大項底下" Style="{StaticResource FieldLabel}" Margin="2,14,0,6" />
-                        <ComboBox x:Name="NewParentBox" DisplayMemberPath="Display" />
-                        <Button x:Name="AddSubButton" Click="AddSub_Click" Margin="0,8,0,0" ToolTip="新增到上面選的大項底下">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE710;" Style="{StaticResource ButtonIcon}" />
-                                <TextBlock Text="新增成小項" />
-                            </StackPanel>
-                        </Button>
-                        <TextBlock x:Name="NoRootText" Style="{StaticResource HintText}" Margin="2,8,0,0" Visibility="Collapsed"
-                                   Text="還沒有大項，先新增一個大項，才能在底下加小項。" />
+                        <StackPanel x:Name="SubAddPanel">
+                            <TextBlock Text="或放在大項底下" Style="{StaticResource FieldLabel}" Margin="2,14,0,6" />
+                            <ComboBox x:Name="NewParentBox" DisplayMemberPath="Display" />
+                            <Button x:Name="AddSubButton" Click="AddSub_Click" Margin="0,8,0,0" ToolTip="新增到上面選的大項底下">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE710;" Style="{StaticResource ButtonIcon}" />
+                                    <TextBlock Text="新增成小項" />
+                                </StackPanel>
+                            </Button>
+                            <TextBlock x:Name="NoRootText" Style="{StaticResource HintText}" Margin="2,8,0,0" Visibility="Collapsed"
+                                       Text="還沒有大項，先新增一個大項，才能在底下加小項。" />
+                        </StackPanel>
+                        <TextBlock x:Name="ActorAddHint" Style="{StaticResource HintText}" Margin="2,10,0,0" Visibility="Collapsed"
+                                   Text="還沒有影片的演員也可以先加，新增影片時打名字就會跳出來。" />
                     </StackPanel>
                 </Border>
 

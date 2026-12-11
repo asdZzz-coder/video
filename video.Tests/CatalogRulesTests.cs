@@ -168,6 +168,67 @@ namespace Video.Tests
         }
 
         [Fact]
+        public void AddActor_WithoutVideo_IsListedAndSuggested()
+        {
+            var data = new AppData();
+
+            Assert.True(CatalogRules.AddActor(data, "  小明 "));
+
+            Assert.Equal(new[] { "小明" }, CatalogRules.AllActors(data));
+            Assert.Equal(new[] { "小明" }, CatalogRules.Suggest("明", CatalogRules.AllActors(data), Array.Empty<string>(), 5));
+            Assert.Empty(data.Videos);
+        }
+
+        [Fact]
+        public void AddActor_Existing_ReturnsFalse()
+        {
+            var data = new AppData();
+            Add(data, "一", new[] { "Alice" });
+
+            Assert.False(CatalogRules.AddActor(data, " ALICE "));
+            Assert.False(CatalogRules.AddActor(data, "  "));
+            Assert.Single(CatalogRules.AllActors(data));
+        }
+
+        [Fact]
+        public void Upsert_UsesSpellingOfAddedActor_AndKeepsActorAfterVideoIsGone()
+        {
+            var data = new AppData();
+            CatalogRules.AddActor(data, "Alice");
+
+            var video = Add(data, "一", new[] { "alice", "Bob" });
+            Assert.Equal(new[] { "Alice", "Bob" }, video.Actors);
+            Assert.Equal(new[] { "Alice", "Bob" }, data.Actors);
+
+            data.Videos.Remove(video);
+            Assert.Equal(new[] { "Alice", "Bob" }, CatalogRules.AllActors(data)); // 刪影片不會連演員一起刪
+        }
+
+        [Fact]
+        public void RenameActor_WithoutVideo_UpdatesList()
+        {
+            var data = new AppData();
+            CatalogRules.AddActor(data, "Alicia");
+            CatalogRules.AddActor(data, "Alice");
+
+            Assert.Equal(0, CatalogRules.RenameActor(data, "alicia", "ALICE"));
+
+            Assert.Equal(new[] { "Alice" }, CatalogRules.AllActors(data));
+        }
+
+        [Fact]
+        public void RemoveActor_WithoutVideo_RemovesFromList()
+        {
+            var data = new AppData();
+            CatalogRules.AddActor(data, "A");
+            Add(data, "一", new[] { "B" });
+
+            Assert.Equal(0, CatalogRules.RemoveActor(data, "a"));
+
+            Assert.Equal(new[] { "B" }, CatalogRules.AllActors(data));
+        }
+
+        [Fact]
         public void RemoveActor_KeepsVideos()
         {
             var data = new AppData();

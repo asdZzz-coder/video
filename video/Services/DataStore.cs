@@ -46,6 +46,7 @@ namespace Video.Services
                 var data = JsonSerializer.Deserialize<AppData>(File.ReadAllText(file), Options) ?? new AppData();
                 data.Videos ??= new();
                 data.Genres ??= new();
+                data.Actors ??= new();
                 foreach (var video in data.Videos)
                 {
                     video.Title ??= "";
@@ -59,6 +60,9 @@ namespace Video.Services
                     .ToList();
                 CatalogRules.SortGenres(data);
                 GenreTree.Normalize(data); // 1.0 版的檔案沒有大項對照，全部當大項
+
+                // 舊檔沒有演員清單，從影片收集；手動改過檔案時也把影片用到的補回來
+                data.Actors = CatalogRules.AllActors(data);
                 return data;
             }
             catch (JsonException ex)

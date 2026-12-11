@@ -7,7 +7,7 @@ using Video.Services;
 namespace Video.Views
 {
     /// <summary>
-    /// 新增、改名、刪除性質，調整性質的大項、小項；整理演員名字（打錯字、同一個人兩種寫法）。
+    /// 新增、改名、刪除性質，調整性質的大項、小項；新增演員、整理演員名字（打錯字、同一個人兩種寫法）。
     /// </summary>
     public partial class ManageWindow : Window
     {
@@ -15,15 +15,16 @@ namespace Video.Views
         private readonly Action<string> _changed;
         private bool _ready;
         private bool _syncing; // 程式自己改下拉選單時不要當成使用者在移動
-        private readonly bool _startAdding;
+        private readonly ManageStart _start;
 
-        /// <param name="startAdding">true：一打開就把游標放在「新增性質」，從主畫面的「新增」按鈕進來時用。</param>
-        public ManageWindow(AppData data, Action<string> changed, bool startAdding = false)
+        /// <param name="start">從主畫面的「新增分類」「新增演員」進來時，直接切到那一頁，游標放在新增的地方。</param>
+        public ManageWindow(AppData data, Action<string> changed, ManageStart start = ManageStart.Browse)
         {
             _data = data;
             _changed = changed;
-            _startAdding = startAdding;
+            _start = start;
             InitializeComponent();
+            if (start == ManageStart.AddActor) ActorTab.IsChecked = true;
             _ready = true;
             Reload(null);
         }
@@ -33,7 +34,7 @@ namespace Video.Views
 
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
-            if (_startAdding) NewNameBox.Focus();
+            if (_start != ManageStart.Browse) NewNameBox.Focus();
             else FilterBox.Focus();
         }
 
@@ -60,13 +61,18 @@ namespace Video.Views
             NameList.ItemsSource = rows;
             NameList.SelectedItem = rows.FirstOrDefault(r => NameRules.Same(r.Name, keep));
 
-            var hasAny = IsGenre ? _data.Genres.Count > 0 : _data.Videos.Any(v => v.Actors.Count > 0);
-            EmptyText.Text = hasAny
-                ? "沒有符合的名稱。"
-                : (IsGenre ? "還沒有性質，可以在右邊新增。" : "還沒有演員。新增影片時填上演員，就會出現在這裡。");
+            var hasAny = IsGenre ? _data.Genres.Count > 0 : CatalogRules.AllActors(_data).Count > 0;
+            EmptyText.Text = hasAny ? "沒有符合的名稱。" : $"還沒有{KindName}，可以在右邊新增。";
             EmptyText.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
-            AddCard.Visibility = IsGenre ? Visibility.Visible : Visibility.Collapsed;
+            // 新增區：性質分大項、小項；演員只有一個按鈕
+            AddTitle.Text = $"新增{KindName}";
+            AddRootText.Text = IsGenre ? "新增成大項" : "新增演員";
+            AddRootButton.ToolTip = IsGenre ? "新增一個大項分類（Enter）" : "新增這位演員（Enter）";
+            NewNameBox.ToolTip = IsGenre ? "按 Enter 新增成大項" : "按 Enter 新增";
+            NewNameBox.Tag = IsGenre ? "輸入名稱" : "輸入演員名字";
+            SubAddPanel.Visibility = IsGenre ? Visibility.Visible : Visibility.Collapsed;
+            ActorAddHint.Visibility = IsGenre ? Visibility.Collapsed : Visibility.Visible;
             ParentPanel.Visibility = IsGenre ? Visibility.Visible : Visibility.Collapsed;
             UpdateButtons();
         }
@@ -208,10 +214,24 @@ namespace Video.Views
 
         private void Rename_Click(object sender, RoutedEventArgs e) => Rename();
 
-        /// <summary>新增性質；parent 是 null 就是大項。</summary>
+        /// <summary>新增性質（parent 是 null 就是大項），在演員頁就是新增演員。</summary>
         private void Add(string? parent)
         {
             if (!TryReadName(NewNameBox, out var name)) return;
+            if (!IsGenre)
+            {
+                if (!CatalogRules.AddActor(_data, name))
+                {
+                    Warn($"已經有「{CatalogRules.Canonical(name, CatalogRules.AllActors(_data))}」這位演員了。", NewNameBox);
+                    return;
+                }
+                FilterBox.Text = "";
+                _changed($"已新增演員「{name}」");
+                Reload(name);
+                NewNameBox.Clear();
+                NewNameBox.Focus();
+                return;
+            }
             if (!CatalogRules.AddGenre(_data, name, parent))
             {
                 Warn($"已經有「{CatalogRules.Canonical(name, _data.Genres)}」這個性質了。", NewNameBox);
@@ -308,6 +328,16 @@ namespace Video.Views
                 Close();
                 e.Handled = true;
             }
+        }
+
+        public enum ManageStart
+        {
+            /// <summary>從「管理性質與演員」進來：性質頁，游標在篩選框。</summary>
+            Browse,
+            /// <summary>從「新增分類」進來：性質頁，游標在新增的地方。</summary>
+            AddGenre,
+            /// <summary>從「新增演員」進來：演員頁，游標在新增的地方。</summary>
+            AddActor,
         }
 
         public enum RowLevel
